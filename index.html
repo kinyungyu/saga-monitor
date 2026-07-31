@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en" style="scroll-behavior:smooth;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAGA — Turnaround & Cruise Monitor</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --card: #1a1d27;
+            --border: #2a2d3a;
+            --accent: #4f8cff;
+            --accent2: #22c55e;
+            --warn: #f59e0b;
+            --danger: #ef4444;
+            --text: #e2e4ea;
+            --muted: #8b8fa3;
+            --hover: #252836;
+            --gold: #d4a843;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+        .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+
+        .header {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            margin-bottom: 32px; flex-wrap: wrap; gap: 16px;
+        }
+        .header h1 { font-size: 28px; font-weight: 700; color: #fff; }
+        .header h1 span { color: var(--accent); }
+        .header-subtitle { color: var(--muted); font-size: 14px; margin-top: 4px; }
+        .header-right { display: flex; gap: 12px; flex-wrap: wrap; }
+        .last-checked {
+            background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+            padding: 12px 20px; font-size: 13px; color: var(--muted);
+        }
+        .last-checked strong { color: var(--accent2); }
+        .last-checked .buy { color: var(--accent2); }
+
+        /* Thesis Banner */
+        .thesis-banner {
+            background: linear-gradient(135deg, rgba(34,197,94,0.08), rgba(79,140,255,0.05));
+            border: 1px solid rgba(34,197,94,0.3); border-radius: 12px;
+            padding: 20px 28px; margin-bottom: 32px;
+        }
+
+        /* What's Changed */
+        .changelog {
+            background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+            padding: 24px; margin-bottom: 32px;
+        }
+        .changelog h2 {
+            font-size: 16px; font-weight: 600; margin-bottom: 16px;
+            display: flex; align-items: center; gap: 8px; color: #fff;
+        }
+        .changelog-list { list-style: none; }
+        .changelog-item {
+            display: flex; gap: 12px; padding: 8px 0;
+            border-bottom: 1px solid var(--border); font-size: 13px; align-items: flex-start;
+        }
+        .changelog-item:last-child { border-bottom: none; }
+        .changelog-tag {
+            font-size: 10px; padding: 2px 8px; border-radius: 6px; font-weight: 700;
+            white-space: nowrap; flex-shrink: 0; margin-top: 2px;
+        }
+        .tag-new { background: rgba(34,197,94,0.15); color: var(--accent2); }
+        .tag-updated { background: rgba(79,140,255,0.15); color: var(--accent); }
+        .tag-catalyst { background: rgba(239,68,68,0.15); color: var(--danger); }
+        .changelog-desc { color: var(--muted); }
+        .changelog-desc strong { color: var(--text); }
+
+        /* KPI Strip */
+        .kpi-strip { display: flex; gap: 10px; margin-bottom: 32px; }
+        .kpi-card {
+            flex: 1 1 0; min-width: 0;
+            background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+            padding: 12px 6px; text-align: center; overflow: hidden;
+            cursor: pointer; transition: all 0.15s; text-decoration: none; display: block; color: var(--text);
+        }
+        .kpi-card:visited { color: var(--text); }
+        .kpi-card:hover { border-color: var(--accent); background: var(--hover); transform: translateY(-2px); }
+        .kpi-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .kpi-value { font-size: 20px; font-weight: 800; white-space: nowrap; }
+        .kpi-sub { font-size: 9px; color: var(--muted); margin-top: 2px; }
+
+        /* Summary Tiles */
+        .summary-tiles { display: flex; gap: 8px; margin-bottom: 32px; }
+        .summary-tile {
+            flex: 1 1 0; min-width: 0;
+            background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+            padding: 10px 6px; cursor: pointer; transition: all 0.15s;
+            text-decoration: none; display: block; color: var(--text); overflow: hidden;
+        }
+        .summary-tile:visited { color: var(--text); }
+        .summary-tile:hover { border-color: var(--accent); background: var(--hover); transform: translateY(-2px); }
+        .summary-tile-icon { font-size: 16px; margin-bottom: 4px; }
+        .summary-tile-title { font-size: 10px; font-weight: 600; color: #fff; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .summary-tile-stat { font-size: 13px; font-weight: 800; margin-bottom: 2px; white-space: nowrap; }
+        .summary-tile-sub { font-size: 9px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* Grid */
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 24px; margin-bottom: 32px; }
+        .card { scroll-margin-top: 24px; }
+
+        /* Cards */
+        .card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 12px; padding: 24px;
+        }
+        .card h2 {
+            font-size: 16px; font-weight: 600; margin-bottom: 16px;
+            display: flex; align-items: center; gap: 8px; color: #fff;
+        }
+        .card h2 .icon { font-size: 20px; }
+        .card-badge {
+            font-size: 11px; padding: 2px 8px; border-radius: 10px;
+            font-weight: 600; margin-left: auto;
+        }
+        .badge-bullish { background: rgba(34,197,94,0.15); color: var(--accent2); }
+        .badge-watching { background: rgba(245,158,11,0.15); color: var(--warn); }
+        .badge-risk { background: rgba(239,68,68,0.15); color: var(--danger); }
+        .badge-info { background: rgba(79,140,255,0.15); color: var(--accent); }
+        .badge-hold { background: rgba(212,168,67,0.15); color: var(--gold); }
+
+        .card-content { font-size: 14px; color: var(--muted); }
+        .card-content strong { color: var(--text); }
+        .card-content ul { list-style: none; margin-top: 8px; }
+        .card-content li { padding: 4px 0; padding-left: 16px; position: relative; }
+        .card-content li::before {
+            content: ''; position: absolute; left: 0; top: 12px;
+            width: 6px; height: 6px; border-radius: 50%; background: var(--border);
+        }
+        .card-content a { color: var(--accent); text-decoration: none; }
+        .card-content a:hover { text-decoration: underline; }
+
+        /* Tables */
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th {
+            text-align: left; padding: 10px 12px; font-size: 12px; color: var(--muted);
+            text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border);
+        }
+        .data-table td {
+            padding: 12px; font-size: 14px; border-bottom: 1px solid var(--border); vertical-align: top;
+        }
+        .data-table tr:hover { background: var(--hover); }
+        .data-table a { color: var(--accent); text-decoration: none; }
+        .data-table a:hover { text-decoration: underline; }
+
+        /* Signal bars */
+        .signal-strength { display: inline-flex; gap: 2px; }
+        .signal-bar { width: 4px; height: 14px; border-radius: 2px; background: var(--border); }
+        .signal-bar.on { background: var(--accent2); }
+        .signal-bar.warn { background: var(--warn); }
+        .signal-bar.danger { background: var(--danger); }
+
+        /* Catalyst Timeline */
+        .catalyst-list { list-style: none; }
+        .catalyst-item {
+            display: flex; gap: 16px; padding: 14px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .catalyst-item:last-child { border-bottom: none; }
+        .catalyst-date { min-width: 120px; font-size: 13px; font-weight: 600; color: var(--accent); }
+        .catalyst-desc { font-size: 14px; flex: 1; }
+        .catalyst-urgency {
+            font-size: 11px; padding: 2px 8px; border-radius: 6px; font-weight: 600;
+            height: fit-content;
+        }
+        .urgency-imminent { background: rgba(239,68,68,0.15); color: var(--danger); }
+        .urgency-near { background: rgba(245,158,11,0.15); color: var(--warn); }
+        .urgency-medium { background: rgba(79,140,255,0.15); color: var(--accent); }
+        .urgency-long { background: rgba(139,143,163,0.15); color: var(--muted); }
+
+        /* Movers grid */
+        .movers-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 24px; }
+
+        /* Source Links */
+        .source-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+        .source-group h3 {
+            font-size: 13px; color: var(--muted); text-transform: uppercase;
+            letter-spacing: 0.5px; margin-bottom: 12px;
+        }
+        .source-link-item {
+            display: flex; align-items: center; gap: 8px; padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .source-link-item:last-child { border-bottom: none; }
+        .source-link-item .dot {
+            width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+        }
+        .dot-official { background: var(--accent2); }
+        .dot-news { background: var(--warn); }
+        .dot-market { background: var(--accent); }
+        .source-link-item a { color: var(--accent); text-decoration: none; font-size: 14px; }
+        .source-link-item a:hover { text-decoration: underline; }
+
+        /* Full-width card */
+        .card-full { margin-bottom: 32px; }
+
+        @keyframes card-highlight {
+            0% { border-color: var(--accent); box-shadow: 0 0 0 0 rgba(79,140,255,0.4); }
+            50% { border-color: var(--accent); box-shadow: 0 0 16px 4px rgba(79,140,255,0.25); }
+            100% { border-color: var(--border); box-shadow: none; }
+        }
+        .card.highlight { animation: card-highlight 1.5s ease-out; }
+
+        @media (max-width: 768px) {
+            .container { padding: 12px; }
+            .header { flex-direction: column; }
+            .header h1 { font-size: 20px; }
+            .header-subtitle { font-size: 12px; }
+            .header-right { width: 100%; }
+            .header-right .last-checked { flex: 1; text-align: center; padding: 8px 12px; }
+
+            .thesis-banner { padding: 14px 16px; }
+
+            .changelog { padding: 16px; }
+            .changelog h2 { font-size: 14px; flex-wrap: wrap; }
+            .changelog-item { flex-direction: column; gap: 4px; }
+            .changelog-tag { align-self: flex-start; }
+            .changelog-desc { font-size: 12px; }
+
+            .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+            .kpi-card { padding: 8px 4px; }
+            .kpi-label { font-size: 8px; }
+            .kpi-value { font-size: 14px; }
+            .kpi-sub { font-size: 8px; }
+
+            .summary-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+            .summary-tile { padding: 8px 4px; }
+            .summary-tile-icon { font-size: 14px; }
+            .summary-tile-title { font-size: 8px; }
+            .summary-tile-stat { font-size: 11px; }
+            .summary-tile-sub { font-size: 8px; }
+
+            .grid { grid-template-columns: 1fr; gap: 16px; }
+            .card { padding: 16px; }
+            .card h2 { font-size: 14px; flex-wrap: wrap; gap: 6px; }
+            .card-content { font-size: 13px; }
+            .card-content li { font-size: 12px; padding-left: 14px; }
+
+            .data-table th, .data-table td { padding: 8px 6px; font-size: 12px; }
+
+            .catalyst-item { flex-direction: column; gap: 6px; padding: 10px 0; }
+            .catalyst-date { min-width: unset; font-size: 12px; }
+            .catalyst-desc { font-size: 13px; }
+
+            .source-grid { grid-template-columns: 1fr; }
+            .movers-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- HEADER -->
+    <div class="header">
+        <div>
+            <h1><span>SAGA</span> Turnaround &amp; Cruise Monitor</h1>
+            <div class="header-subtitle">Saga PLC (LSE: SAGA) &mdash; Over-50s Travel &amp; Insurance &mdash; Turnaround in Progress</div>
+        </div>
+        <div class="header-right">
+            <div class="last-checked">Last checked: <strong>31 Jul 2026</strong></div>
+            <div class="last-checked">Conclusion: <strong class="buy">SPECULATIVE BUY</strong></div>
+        </div>
+    </div>
+
+    <!-- WHAT'S CHANGED -->
+    <div class="changelog">
+        <h2><span class="icon">&#9889;</span> What's Changed <span class="card-badge badge-info">30 JUN &rarr; 31 JUL 2026</span></h2>
+        <ul class="changelog-list">
+            <li class="changelog-item">
+                <span class="changelog-tag tag-new">NEW</span>
+                <div class="changelog-desc"><strong>AGM trading update</strong> &mdash; group trading in line, ocean cruise H1 revenue ahead of prior year</div>
+            </li>
+            <li class="changelog-item">
+                <span class="changelog-tag tag-updated">UPDATED</span>
+                <div class="changelog-desc"><strong>Berenberg initiated Buy</strong> with 1,025p target (+62% upside from initiation)</div>
+            </li>
+            <li class="changelog-item">
+                <span class="changelog-tag tag-updated">UPDATED</span>
+                <div class="changelog-desc"><strong>Net debt down to &pound;464.7m</strong> (3.2x leverage, from 3.7x at Jan)</div>
+            </li>
+            <li class="changelog-item">
+                <span class="changelog-tag tag-catalyst">CATALYST</span>
+                <div class="changelog-desc"><strong>H1 interim results due 30 Sep 2026</strong></div>
+            </li>
+        </ul>
+    </div>
+
+    <!-- THESIS BANNER -->
+    <div class="thesis-banner" style="padding:16px 24px;">
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <span style="font-size:15px; font-weight:700; color:#fff; white-space:nowrap;">Turnaround Inflecting</span>
+            <span style="font-size:12px; color:var(--accent2);">PBT &pound;44.2m (+19%)</span>
+            <span style="font-size:12px; color:var(--muted);">&bull;</span>
+            <span style="font-size:12px; color:var(--muted);">Cruise load 93%, per-diem +10%</span>
+            <span style="font-size:12px; color:var(--muted);">&bull;</span>
+            <span style="font-size:12px; color:var(--muted);">Leverage 3.2x &rarr; &lt;1x by 2030</span>
+            <span style="font-size:12px; color:var(--muted);">&bull;</span>
+            <span style="font-size:12px; color:var(--muted);">No dividend yet</span>
+            <span style="font-size:12px; color:var(--muted);">&bull;</span>
+            <span style="font-size:12px; color:var(--muted);">Berenberg 1,025p</span>
+            <span style="font-size:12px; color:var(--muted);">&bull;</span>
+            <span style="font-size:12px; font-weight:700; color:var(--accent2);">SPECULATIVE BUY</span>
+            <span style="font-size:12px; color:var(--muted);">&mdash; cruise momentum, deleveraging story</span>
+        </div>
+    </div>
+
+    <!-- KPI STRIP -->
+    <h2 style="font-size:20px; font-weight:700; color:#fff; margin-bottom:16px;">Key Metrics</h2>
+    <div class="kpi-strip">
+        <a href="#valuation" class="kpi-card">
+            <div class="kpi-label">PBT</div>
+            <div class="kpi-value" style="color:var(--accent2);">&pound;44.2m</div>
+            <div class="kpi-sub">+19% YoY</div>
+        </a>
+        <a href="#cruise" class="kpi-card">
+            <div class="kpi-label">Cruise Load</div>
+            <div class="kpi-value" style="color:var(--accent2);">93%</div>
+            <div class="kpi-sub">Ocean cruise</div>
+        </a>
+        <a href="#cruise" class="kpi-card">
+            <div class="kpi-label">Per Diem</div>
+            <div class="kpi-value" style="color:var(--accent2);">&pound;394</div>
+            <div class="kpi-sub">+10% YoY</div>
+        </a>
+        <a href="#valuation" class="kpi-card">
+            <div class="kpi-label">Trading EBITDA</div>
+            <div class="kpi-value" style="color:var(--accent);">&pound;134.9m</div>
+            <div class="kpi-sub">FY2026</div>
+        </a>
+        <a href="#debt" class="kpi-card">
+            <div class="kpi-label">Net Debt</div>
+            <div class="kpi-value" style="color:var(--warn);">&pound;464.7m</div>
+            <div class="kpi-sub">May 2026</div>
+        </a>
+        <a href="#debt" class="kpi-card">
+            <div class="kpi-label">Leverage</div>
+            <div class="kpi-value" style="color:var(--warn);">3.2x</div>
+            <div class="kpi-sub">Down from 3.7x</div>
+        </a>
+        <a href="#debt" class="kpi-card">
+            <div class="kpi-label">Op Cash Flow</div>
+            <div class="kpi-value" style="color:var(--accent2);">&pound;205.9m</div>
+            <div class="kpi-sub">+88% YoY</div>
+        </a>
+        <a href="#valuation" class="kpi-card">
+            <div class="kpi-label">Price</div>
+            <div class="kpi-value" style="color:var(--accent);">~650p</div>
+            <div class="kpi-sub">+306% 1yr</div>
+        </a>
+    </div>
+
+    <!-- SUMMARY TILES -->
+    <h2 style="font-size:20px; font-weight:700; color:#fff; margin-bottom:16px;">Monitoring Dashboard</h2>
+    <div class="summary-tiles">
+        <a href="#cruise" class="summary-tile">
+            <div class="summary-tile-icon">&#128674;</div>
+            <div class="summary-tile-title">Ocean Cruise</div>
+            <div class="summary-tile-stat" style="color:var(--accent2);">&pound;67.3m</div>
+            <div class="summary-tile-sub">Profit +38%</div>
+        </a>
+        <a href="#river" class="summary-tile">
+            <div class="summary-tile-icon">&#127754;</div>
+            <div class="summary-tile-title">River Cruise</div>
+            <div class="summary-tile-stat" style="color:var(--accent2);">&pound;5.9m</div>
+            <div class="summary-tile-sub">Profit +48%</div>
+        </a>
+        <a href="#holidays" class="summary-tile">
+            <div class="summary-tile-icon">&#9992;</div>
+            <div class="summary-tile-title">Holidays</div>
+            <div class="summary-tile-stat" style="color:var(--accent2);">&pound;14.0m</div>
+            <div class="summary-tile-sub">Profit +31%</div>
+        </a>
+        <a href="#insurance" class="summary-tile">
+            <div class="summary-tile-icon">&#128737;</div>
+            <div class="summary-tile-title">Insurance</div>
+            <div class="summary-tile-stat" style="color:var(--accent);">&pound;16.9m</div>
+            <div class="summary-tile-sub">Broker-only</div>
+        </a>
+        <a href="#debt" class="summary-tile">
+            <div class="summary-tile-icon">&#128176;</div>
+            <div class="summary-tile-title">Debt</div>
+            <div class="summary-tile-stat" style="color:var(--warn);">3.2x</div>
+            <div class="summary-tile-sub">Leverage</div>
+        </a>
+        <a href="#valuation" class="summary-tile">
+            <div class="summary-tile-icon">&#128202;</div>
+            <div class="summary-tile-title">Valuation</div>
+            <div class="summary-tile-stat" style="color:var(--accent2);">~650p</div>
+            <div class="summary-tile-sub">+306% 1yr</div>
+        </a>
+        <a href="#geopolitical" class="summary-tile">
+            <div class="summary-tile-icon">&#127757;</div>
+            <div class="summary-tile-title">Geopolitical</div>
+            <div class="summary-tile-stat" style="color:var(--warn);">Risk</div>
+            <div class="summary-tile-sub">ME/holidays</div>
+        </a>
+        <a href="#catalysts" class="summary-tile">
+            <div class="summary-tile-icon">&#128197;</div>
+            <div class="summary-tile-title">Catalysts</div>
+            <div class="summary-tile-stat" style="color:var(--accent);">Sep</div>
+            <div class="summary-tile-sub">H1 results</div>
+        </a>
+    </div>
+
+    <!-- MONITORING DASHBOARD DETAIL -->
+    <div class="grid">
+
+        <!-- Ocean Cruise -->
+        <div class="card" id="cruise">
+            <h2><span class="icon">&#128674;</span> Ocean Cruise <span class="card-badge badge-bullish">ACCELERATING</span></h2>
+            <div class="card-content">
+                <div style="background:rgba(34,197,94,0.06); border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:12px; color:var(--accent2);">
+                    <strong>Watch:</strong> H1 load factors &bull; Forward booking per diems &bull; tNPS trends &bull; Dry dock schedule
+                </div>
+                <ul>
+                    <li><strong>H1 profit &pound;67.3m (+38%)</strong>. Load factor 93%, per diem &pound;394 (+10%). tNPS all-time high 83</li>
+                    <li>Forward bookings: 2026/27 load factor 79%, per diem <strong>&pound;447 (+13%)</strong>. 70% booked (3pp ahead)</li>
+                    <li>Fleet: Spirit of Discovery + Spirit of Adventure (~999 guests each). <strong>No new ship orders</strong></li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- River Cruise -->
+        <div class="card" id="river">
+            <h2><span class="icon">&#127754;</span> River Cruise <span class="card-badge badge-bullish">GROWING</span></h2>
+            <div class="card-content">
+                <div style="background:rgba(34,197,94,0.06); border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:12px; color:var(--accent2);">
+                    <strong>Watch:</strong> Spirit of Lorelei delivery (2027) &bull; Per diem trends &bull; Load factors
+                </div>
+                <ul>
+                    <li><strong>Profit &pound;5.9m (+48%)</strong>. Load factor 93%, per diem +4%</li>
+                    <li>Fleet: Spirit of the Moselle (delivered Jul 2025). <strong>Spirit of Lorelei due 2027</strong></li>
+                    <li>Smallest division but fastest growth rate</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Holidays -->
+        <div class="card" id="holidays">
+            <h2><span class="icon">&#9992;</span> Holidays <span class="card-badge badge-risk">RISK</span></h2>
+            <div class="card-content">
+                <div style="background:rgba(239,68,68,0.06); border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:12px; color:var(--danger);">
+                    <strong>Watch:</strong> Passenger volume trends &bull; ME conflict impact on itineraries &bull; Margin pressure
+                </div>
+                <ul>
+                    <li><strong>Profit &pound;14.0m (+31%)</strong>. But AGM warned full-year passengers could fall</li>
+                    <li>ME conflict shifting demand to shorter-haul European destinations</li>
+                    <li>Lowest-margin travel division, most exposed to volume risk</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Insurance Broking -->
+        <div class="card" id="insurance">
+            <h2><span class="icon">&#128737;</span> Insurance Broking <span class="card-badge badge-info">STABLE</span></h2>
+            <div class="card-content">
+                <div style="background:rgba(79,140,255,0.06); border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:12px; color:var(--accent);">
+                    <strong>Watch:</strong> Ageas policy volumes &bull; Contingent consideration triggers &bull; Broker margin trends
+                </div>
+                <ul>
+                    <li><strong>Profit &pound;16.9m (+17%)</strong>. Ageas 20-year affinity deal launched Dec 2025</li>
+                    <li>Saga now pure broker &mdash; <strong>no underwriting risk</strong>. Already triggered &pound;10.5m contingent payment</li>
+                    <li>Insurance returned to policy growth for first time in 4 years</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Debt & Deleveraging -->
+        <div class="card" id="debt">
+            <h2><span class="icon">&#128176;</span> Debt &amp; Deleveraging <span class="card-badge badge-watching">IMPROVING</span></h2>
+            <div class="card-content">
+                <div style="background:rgba(245,158,11,0.06); border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:12px; color:var(--warn);">
+                    <strong>Watch:</strong> Quarterly leverage trajectory &bull; Debt maturity profile &bull; FCF conversion
+                </div>
+                <ul>
+                    <li><strong>Net debt &pound;464.7m</strong> (May 2026), leverage 3.2x (down from 4.4x). Target: <strong>&lt;2x by Jan 2030</strong></li>
+                    <li>Operating cash flow <strong>&pound;205.9m (+88%)</strong>. Free cash flow &pound;100.9m</li>
+                    <li>No corporate debt maturities until <strong>Jan 2031</strong> (&pound;335m HPS term loan). All near-term bonds repaid</li>
+                    <li><strong>100% FX hedged</strong> 2026/27 and 2027/28. Oil 100%/75% hedged</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Valuation -->
+        <div class="card" id="valuation">
+            <h2><span class="icon">&#128202;</span> Valuation <span class="card-badge badge-bullish">SPECULATIVE BUY</span></h2>
+            <div class="card-content">
+                <div style="background:rgba(34,197,94,0.06); border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:12px; color:var(--accent2);">
+                    <strong>Watch:</strong> P/E normalisation &bull; Berenberg target progression &bull; Dividend reinstatement timeline
+                </div>
+                <ul>
+                    <li>Price <strong>~650p</strong>. Mkt cap ~&pound;958m. 52-wk range 147&ndash;685p. <strong>Up 306% in 12 months</strong></li>
+                    <li>Trailing P/E ~14x (on minimal EPS). EV/EBITDA ~9.2x forward</li>
+                    <li><strong>Berenberg 1,025p (+62%)</strong>. Consensus 725p. All 3 active analysts Strong Buy</li>
+                    <li>No dividend &mdash; last paid 6+ years ago. Reinstatement unlikely until leverage well below 2x</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Geopolitical -->
+        <div class="card" id="geopolitical">
+            <h2><span class="icon">&#127757;</span> Risks &amp; Geopolitical <span class="card-badge badge-watching">WATCHING</span></h2>
+            <div class="card-content">
+                <div style="background:rgba(245,158,11,0.06); border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:12px; color:var(--warn);">
+                    <strong>Watch:</strong> ME conflict impact on itineraries &bull; Consumer confidence (retirees) &bull; Ship dry dock windows
+                </div>
+                <ul>
+                    <li>Holidays passenger warning driven by ME conflict. Consumer spending pressure on over-50s</li>
+                    <li>Only 2 ocean ships &mdash; <strong>each dry dock removes 50% of capacity</strong></li>
+                    <li>Competition: Fred. Olsen, Viking targeting same demographic. No economies of scale</li>
+                </ul>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- DELEVERAGING TRACKER -->
+    <div class="card card-full">
+        <h2><span class="icon">&#128200;</span> Deleveraging Tracker &mdash; Debt Reduction Since FY2024</h2>
+        <div style="overflow-x: auto;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Period</th>
+                        <th>Net Debt</th>
+                        <th>Leverage</th>
+                        <th>Event</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>FY ended Jan 2024</strong></td>
+                        <td>&pound;592.8m</td>
+                        <td>4.4x</td>
+                        <td>Pre-turnaround</td>
+                    </tr>
+                    <tr>
+                        <td><strong>FY ended Jan 2025</strong></td>
+                        <td>~&pound;540m</td>
+                        <td>~4.0x</td>
+                        <td>Turnaround begins</td>
+                    </tr>
+                    <tr>
+                        <td><strong>FY ended Jan 2026</strong></td>
+                        <td>&pound;499.5m</td>
+                        <td>3.7x</td>
+                        <td>Ageas deal, record cruise</td>
+                    </tr>
+                    <tr>
+                        <td><strong>May 2026</strong></td>
+                        <td>&pound;464.7m</td>
+                        <td>3.2x</td>
+                        <td>Rapid deleveraging</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Target: Jan 2028E</strong></td>
+                        <td>~&pound;350m</td>
+                        <td>~2.3x</td>
+                        <td>Berenberg forecast</td>
+                    </tr>
+                    <tr style="background: rgba(34,197,94,0.05);">
+                        <td><strong>Target: Jan 2030</strong></td>
+                        <td>&mdash;</td>
+                        <td><strong>&lt;2.0x</strong></td>
+                        <td><strong>Management target</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div style="margin-top: 12px; font-size: 13px; color: var(--accent2); font-weight: 600;">
+            CEO Mike Hazell: &ldquo;Already ahead of planned trajectory.&rdquo; Dividend reinstatement contingent on sustained deleveraging.
+        </div>
+    </div>
+
+    <!-- KEY DATES & CATALYSTS -->
+    <div class="card card-full" id="catalysts">
+        <h2><span class="icon">&#128197;</span> Key Dates &amp; Catalysts</h2>
+        <ul class="catalyst-list">
+            <li class="catalyst-item">
+                <div class="catalyst-date">30 Sep 2026</div>
+                <div class="catalyst-desc"><strong>H1 interim results</strong> &mdash; first half trading, cruise load factors, leverage update</div>
+                <div class="catalyst-urgency urgency-near">NEAR TERM</div>
+            </li>
+            <li class="catalyst-item">
+                <div class="catalyst-date">Jan 2027</div>
+                <div class="catalyst-desc"><strong>FY ending Jan 2027 close</strong> &mdash; financial year end</div>
+                <div class="catalyst-urgency urgency-medium">MEDIUM TERM</div>
+            </li>
+            <li class="catalyst-item">
+                <div class="catalyst-date">~Apr 2027</div>
+                <div class="catalyst-desc"><strong>FY2027 preliminary results</strong> &mdash; full-year P&amp;L, leverage trajectory, dividend decision</div>
+                <div class="catalyst-urgency urgency-medium">MEDIUM TERM</div>
+            </li>
+            <li class="catalyst-item">
+                <div class="catalyst-date">2027</div>
+                <div class="catalyst-desc"><strong>Spirit of Lorelei delivery</strong> &mdash; new river cruise ship expands fleet capacity</div>
+                <div class="catalyst-urgency urgency-medium">MEDIUM TERM</div>
+            </li>
+            <li class="catalyst-item">
+                <div class="catalyst-date">Jan 2030</div>
+                <div class="catalyst-desc"><strong>Management targets:</strong> &pound;100m PBT, &lt;2x leverage &mdash; turnaround completion milestone</div>
+                <div class="catalyst-urgency urgency-long">LONG TERM</div>
+            </li>
+        </ul>
+    </div>
+
+    <!-- WHAT MOVES THE CONCLUSION -->
+    <div class="card card-full">
+        <h2><span class="icon">&#8693;</span> What Moves the Conclusion</h2>
+        <div class="movers-grid">
+            <div>
+                <h3 style="color:var(--accent2); font-size:14px; margin-bottom:12px;">SPEC BUY &rarr; BUY triggers</h3>
+                <div class="card-content">
+                    <ul>
+                        <li>Leverage falls below 2.5x &rarr; debt overhang lifts</li>
+                        <li>Cruise per diems sustain &gt;&pound;400 with &gt;90% load &rarr; earnings momentum confirmed</li>
+                        <li>Dividend reinstated &rarr; income investors arrive, re-rating catalyst</li>
+                        <li>Holidays division stabilises &rarr; full portfolio firing</li>
+                        <li>Berenberg 1,025p target approached &rarr; validates re-rating thesis</li>
+                    </ul>
+                </div>
+            </div>
+            <div>
+                <h3 style="color:var(--danger); font-size:14px; margin-bottom:12px;">SPEC BUY &rarr; SELL triggers</h3>
+                <div class="card-content">
+                    <ul>
+                        <li>Leverage stalls above 3x &rarr; deleveraging thesis breaks</li>
+                        <li>Cruise demand weakens (load &lt;85%, per diem declining) &rarr; turnaround reverses</li>
+                        <li>Holidays collapse forces equity raise &rarr; dilution risk</li>
+                        <li>Consumer recession hits retiree spending &rarr; structural demand risk</li>
+                        <li>Ship incident or extended dry dock &rarr; 50% capacity loss</li>
+                        <li>Debt covenant breach &rarr; forced asset sales</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SOURCE LINKS -->
+    <div class="card card-full">
+        <h2><span class="icon">&#128279;</span> Source Links</h2>
+        <div class="source-grid">
+            <div class="source-group">
+                <h3>Saga Official</h3>
+                <div class="source-link-item"><span class="dot dot-official"></span><a href="https://corporate.saga.co.uk/investors/" target="_blank">Saga &mdash; Investor Relations</a></div>
+                <div class="source-link-item"><span class="dot dot-official"></span><a href="https://corporate.saga.co.uk/media/5bajv2qi/saga-plc-2025-26-preliminary-results-statement-vf.pdf" target="_blank">Saga &mdash; FY2026 Results</a></div>
+                <div class="source-link-item"><span class="dot dot-official"></span><a href="https://corporate.saga.co.uk/investors/financial-calendar/" target="_blank">Saga &mdash; Financial Calendar</a></div>
+                <div class="source-link-item"><span class="dot dot-official"></span><a href="https://www.investegate.co.uk/saga--saga-/rns" target="_blank">Investegate &mdash; SAGA RNS</a></div>
+            </div>
+            <div class="source-group">
+                <h3>Market Data</h3>
+                <div class="source-link-item"><span class="dot dot-market"></span><a href="https://finance.yahoo.com/quote/SAGA.L/" target="_blank">Yahoo Finance &mdash; SAGA.L</a></div>
+                <div class="source-link-item"><span class="dot dot-market"></span><a href="https://www.marketscreener.com/quote/stock/SAGA-PLC-16546285/" target="_blank">MarketScreener &mdash; SAGA</a></div>
+            </div>
+            <div class="source-group">
+                <h3>Peers</h3>
+                <div class="source-link-item"><span class="dot dot-market"></span><a href="https://www.fredolsencruises.com/" target="_blank">Fred. Olsen Cruise</a></div>
+                <div class="source-link-item"><span class="dot dot-market"></span><a href="https://www.vikingcruises.co.uk/" target="_blank">Viking Cruises</a></div>
+            </div>
+            <div class="source-group">
+                <h3>News / Analysis</h3>
+                <div class="source-link-item"><span class="dot dot-news"></span><a href="https://www.investing.com/news/stock-market-news/berenberg-bullish-on-saga-as-cruise-demand-and-deleveraging-drive-growth-4783025" target="_blank">Berenberg initiates Buy</a></div>
+                <div class="source-link-item"><span class="dot dot-news"></span><a href="https://cruiseindustrynews.com/cruise-news/2026/07/saga-cruise-ahead-of-expectations-in-first-half-of-2026/" target="_blank">Saga cruise bookings</a></div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function highlightCard(id) {
+    document.querySelectorAll('.card.highlight').forEach(function(el) {
+        el.classList.remove('highlight');
+    });
+    if (!id) return;
+    var el = document.getElementById(id);
+    if (el && el.classList.contains('card')) {
+        void el.offsetWidth;
+        el.classList.add('highlight');
+    }
+}
+document.querySelectorAll('.kpi-card[href], .summary-tile[href]').forEach(function(link) {
+    link.addEventListener('click', function(e) {
+        var id = this.getAttribute('href').slice(1);
+        if (location.hash === '#' + id) {
+            e.preventDefault();
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+        setTimeout(function() { highlightCard(id); }, 300);
+    });
+});
+window.addEventListener('hashchange', function() { highlightCard(location.hash.slice(1)); });
+if (location.hash) highlightCard(location.hash.slice(1));
+</script>
+
+</body>
+</html>
